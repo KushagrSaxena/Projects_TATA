@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Report Generator</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+</head>
+<body>
+  <header class="page-header">Meter Data Report Generator</header>
+
+    <form method="POST" enctype="multipart/form-data" class="report-form" id="reportForm" onsubmit="return validateForm(event)">
+      <div class="db-selection-wrapper">
+        <h2>Select Database Configuration</h2>
+        <div id="db_button_group" class="group-wrapper">
+          {% for group, configs in grouped_configs.items() %}
+            <div class="group-block {% if group == 'Odisha' %}odisha{% endif %}">
+              <h3>{{ group }}</h3>
+              <div class="button-wrapper {% if group == 'Odisha' %}odisha-grid{% endif %}">
+                {% for name in configs %}
+                  <button type="button" class="db-config-btn" data-db="{{ group }}:{{ name }}">{{ name }}</button>
+                {% endfor %}
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+
+
+        <input type="hidden" name="db_config" id="db_config" required />
+      </div>
+      <div class="report-container">
+        <h2>Common Meter File</h2>
+        <label for="meter_file">Meter IDs File (.txt):</label>
+        <input type="file" id="meter_file" name="meter_file" accept=".txt" required class="input-file" />
+        <p>Use .txt formatted file only</p>
+      </div>
+      <div class="container">
+      <!-- Interval Report -->
+      <div class="report-container">
+        <h2>Interval Report</h2>
+        <label>From Date</label>
+        <input type="datetime-local" name="from_date_interval" class="input-datetime" />
+        <label>To Date</label>
+        <input type="datetime-local" name="to_date_interval" class="input-datetime" />
+        <button type="submit" name="action" value="generate_interval" class="submit-button">Generate Report</button>
+      </div>
+
+      <!-- Register Report -->
+      <div class="report-container">
+        <h2>Register Report</h2>
+        <label>From Date</label>
+        <input type="datetime-local" name="from_date_register" class="input-datetime" />
+        <label>To Date</label>
+        <input type="datetime-local" name="to_date_register" class="input-datetime" />
+        <button type="submit" name="action" value="generate_register" class="submit-button">Generate Report</button>
+      </div>
+
+      <!-- Event Report -->
+      <div class="report-container">
+        <h2>Event Report</h2>
+        <label>From Date</label>
+        <input type="datetime-local" name="from_date_event" class="input-datetime" />
+        <label>To Date</label>
+        <input type="datetime-local" name="to_date_event" class="input-datetime" />
+        <button type="submit" name="action" value="generate_event" class="submit-button">Generate Report</button>
+      </div>
+
+      <!-- Snapshot Report -->
+      <div class="report-container">
+        <h2>Snapshot Report</h2>
+        <label>From Date</label>
+        <input type="datetime-local" name="from_date_snapshot" class="input-datetime" />
+        <label>To Date</label>
+        <input type="datetime-local" name="to_date_snapshot" class="input-datetime" />
+        <button type="submit" name="action" value="generate_snapshot" class="submit-button">Generate Report</button>
+      </div>
+    </form>
+  </div>
+
+  <script src="{{ url_for('static', filename='validate.js') }}"></script>
+</body>
+</html>
