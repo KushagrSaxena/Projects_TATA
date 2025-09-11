@@ -10,18 +10,23 @@ import threading
 import signal
 import time
 import webbrowser
+import multiprocessing  
+
 
 def resource_path(*paths) -> str:
     base_path = getattr(sys, "_MEIPASS", os.path.abspath("."))
     return os.path.join(base_path, *paths)
 
+
 def project_path(*paths) -> str:
     return os.path.join(os.getcwd(), *paths)
+
 
 def build_server_addr(server: str, port: str | None) -> str:
     if not port or "\\" in str(server):
         return server
     return f"{server},{port}"
+
 
 app = Flask(__name__, template_folder="templates", static_folder="static")
 app.secret_key = secrets.token_hex(32)
@@ -32,6 +37,7 @@ bundled_ini = resource_path("config.ini")
 ini_to_use = external_ini if os.path.exists(external_ini) else bundled_ini
 config.read(ini_to_use)
 db_configs = {section: dict(config[section]) for section in config.sections()}
+
 
 def get_db_connection(selected_db):
     creds = db_configs.get(selected_db)
@@ -62,6 +68,7 @@ def get_db_connection(selected_db):
         )
     return pyodbc.connect(conn_str)
 
+
 def get_grouped_configs():
     cfg = configparser.ConfigParser()
     cfg.read(ini_to_use)
@@ -72,11 +79,13 @@ def get_grouped_configs():
             grouped[group].append(name)
     return grouped
 
+
 def generate_report_file(report_type):
     folder = project_path("report", report_type)
     os.makedirs(folder, exist_ok=True)
     timestamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
     return os.path.join(folder, f"{report_type}_{timestamp}.txt")
+
 
 @app.route('/', methods=['GET', 'POST'])
 def index():
@@ -127,6 +136,7 @@ def index():
         return send_file(filename, as_attachment=True, download_name=download_name)
     return render_template('index.html', grouped_configs=grouped_configs)
 
+
 def generate_interval_report(conn, filename, meter_ids, from_date, to_date, max_size_mb=40):
     max_bytes = max_size_mb * 1024 * 1024
     cursor = conn.cursor()
@@ -153,6 +163,7 @@ def generate_interval_report(conn, filename, meter_ids, from_date, to_date, max_
             if f.tell() >= max_bytes:
                 break
     cursor.close()
+
 
 def generate_event_report(conn, filename, meter_ids, from_date, to_date):
     cursor = conn.cursor()
@@ -181,6 +192,7 @@ def generate_event_report(conn, filename, meter_ids, from_date, to_date):
         for key, values in grouped.items():
             f.write(f"{key[0]}~{key[1]}~{key[2]}~{key[3]}~{', '.join(values) or 'NA'}\n")
     cursor.close()
+
 
 def generate_register_report(conn, filename, meter_ids, from_date, to_date):
     cursor = conn.cursor()
@@ -225,6 +237,7 @@ def generate_register_report(conn, filename, meter_ids, from_date, to_date):
             f.write(f"{row['Meter_ID']}~{row['ALT_DEVICE_ID']}~{end_time_str}~{peak_time_str}~{row['PARAM_NAME']}~{row['PARAM_VALUE']}~{row['FLAG']}\n")
     cursor.close()
 
+
 def generate_snapshot_report(conn, filename, meter_ids, from_date, to_date):
     cursor = conn.cursor()
     placeholders = ','.join(['?'] * len(meter_ids))
@@ -251,11 +264,13 @@ def generate_snapshot_report(conn, filename, meter_ids, from_date, to_date):
             f.write(f"{key[0]}~{key[1]}~{key[2]}~{', '.join(values)}\n")
     cursor.close()
 
+
 @app.route('/shutdown', methods=['POST'])
 def shutdown():
     func = request.environ.get('werkzeug.server.shutdown')
     threading.Thread(target=_shutdown_worker, args=(func,), daemon=True).start()
     return 'Server is shutting down...', 200
+
 
 def _shutdown_worker(func):
     time.sleep(0.2)
@@ -264,10 +279,13 @@ def _shutdown_worker(func):
     else:
         os.kill(os.getpid(), signal.SIGINT)
 
+
 def open_browser():
     url = "http://127.0.0.1:5000/"
     webbrowser.open_new(url)
 
+
 if __name__ == "__main__":
+    multiprocessing.freeze_support()   # ✅ Required for PyInstaller
     threading.Timer(1.0, open_browser).start()
     app.run(host="127.0.0.1", port=5000, debug=False, use_reloader=False, threaded=True)
